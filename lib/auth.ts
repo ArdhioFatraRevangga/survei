@@ -8,7 +8,7 @@ export interface SessionPayload {
   userId: string;
   nama: string;
   email: string;
-  role: 'SUPER_ADMIN' | 'ADMIN_CABANG' | 'STAF_CS' | 'PELANGGAN';
+  role: 'SUPER_ADMIN' | 'ADMIN_CABANG';
   cabangId: string | null;
 }
 

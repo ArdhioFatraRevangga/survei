@@ -2,12 +2,19 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 const demoAccounts = [
-  { label: 'Super Admin', email: 'superadmin@lki.id' },
-  { label: 'Admin Cabang LKB', email: 'admin.lkb@lki.id' },
-  { label: 'Staf CS LKB', email: 'cs.lkb@lki.id' },
-  { label: 'Pelanggan', email: 'pelanggan@gmail.com' },
+  { label: 'Super Admin Pusat', email: 'superadmin@lki.id' },
+  { label: 'Admin Lapis Kukus Balitar', email: 'admin.lkb@lki.id' },
+  { label: 'Admin LKI Production', email: 'admin.lkp@lki.id' },
+  { label: 'Admin LKI Merchandise', email: 'admin.lkm@lki.id' },
+];
+
+const qrLinks = [
+  { label: 'QR Lapis Kukus Balitar', href: '/form/LKB-01' },
+  { label: 'QR LKI Production', href: '/form/LKP-01' },
+  { label: 'QR LKI Merchandise', href: '/form/LKM-01' },
 ];
 
 export default function LoginPage() {
@@ -51,7 +58,7 @@ export default function LoginPage() {
           Sistem Komplain & Survei
         </h1>
         <p className="text-sm text-slate-500 mb-6">
-          Lapis Kukus Industries — Multi-Cabang RBAC
+          Lapis Kukus Industries — Portal Manajemen RBAC
         </p>
 
         {error && (
@@ -62,23 +69,19 @@ export default function LoginPage() {
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Email
-            </label>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              placeholder="nama@email.com"
+              placeholder="admin@lki.id"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Password
-            </label>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
             <input
               type="password"
               required
@@ -94,29 +97,48 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition disabled:opacity-50"
           >
-            {loading ? 'Memproses...' : 'Masuk'}
+            {loading ? 'Memproses...' : 'Masuk ke Dashboard'}
           </button>
         </form>
 
-        <div className="mt-6 pt-5 border-t border-slate-200">
-          <p className="text-xs font-medium text-slate-500 mb-2">
-            Akun Uji Coba RBAC (Password: password123):
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {demoAccounts.map((acc) => (
-              <button
-                key={acc.email}
-                type="button"
-                onClick={() => {
-                  setEmail(acc.email);
-                  setPassword('password123');
-                }}
-                className="text-left text-xs p-2 rounded border border-slate-200 hover:bg-slate-50 text-slate-700"
-              >
-                <span className="font-semibold block">{acc.label}</span>
-                <span className="text-slate-400 truncate block">{acc.email}</span>
-              </button>
-            ))}
+        <div className="mt-6 pt-5 border-t border-slate-200 space-y-4">
+          <div>
+            <p className="text-xs font-medium text-slate-500 mb-2">
+              Akun Internal RBAC (Password: password123):
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {demoAccounts.map((acc) => (
+                <button
+                  key={acc.email}
+                  type="button"
+                  onClick={() => {
+                    setEmail(acc.email);
+                    setPassword('password123');
+                  }}
+                  className="text-left text-xs p-2 rounded border border-slate-200 hover:bg-slate-50 text-slate-700"
+                >
+                  <span className="font-semibold block">{acc.label}</span>
+                  <span className="text-slate-400 truncate block">{acc.email}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-medium text-slate-500 mb-2">
+              Simulasi Halaman QR Code Pelanggan (Tanpa Login):
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {qrLinks.map((qr) => (
+                <Link
+                  key={qr.href}
+                  href={qr.href}
+                  className="text-xs px-2.5 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-md font-medium"
+                >
+                  {qr.label} →
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </div>

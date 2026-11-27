@@ -9,7 +9,7 @@ datasource db {
 // 1. Entitas Multi-Cabang
 model Cabang {
   id         String   @id @default(cuid())
-  kodeCabang String   @unique // Contoh: LKB-01, AYN-01, LKP-01
+  kodeCabang String   @unique // LKB-01, LKP-01, LKM-01
   namaCabang String
   alamat     String?
   createdAt  DateTime @default(now())
@@ -22,12 +22,10 @@ model Cabang {
   @@map("cabang")
 }
 
-// 2. RBAC: 4 Role Utama
+// 2. RBAC Internal: Super Admin Pusat & Admin Cabang
 enum RoleName {
   SUPER_ADMIN
   ADMIN_CABANG
-  STAF_CS
-  PELANGGAN
 }
 
 model User {
@@ -35,22 +33,19 @@ model User {
   nama      String
   email     String   @unique
   password  String
-  noTelepon String?
-  role      RoleName @default(PELANGGAN)
+  role      RoleName @default(ADMIN_CABANG)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   cabangId String?
   cabang   Cabang? @relation(fields: [cabangId], references: [id])
 
-  komplainDibuat    Komplain[]       @relation("PelangganKomplain")
-  komplainDitangani Komplain[]       @relation("StafKomplain")
-  surveiDiisi       SurveiKepuasan[]
+  komplainDitangani Komplain[] @relation("AdminPenanganKomplain")
 
   @@map("users")
 }
 
-// 3. Sistem Tiket Komplain, Eskalasi Otomatis & Analisis Sentimen
+// 3. Tiket Komplain (Input via QR Code Tanpa Login)
 enum StatusKomplain {
   BARU
   DIPROSES
@@ -74,11 +69,12 @@ enum SentimenLabel {
 
 model Komplain {
   id                  String            @id @default(cuid())
-  nomorTiket          String            @unique // Contoh: TKT-20261116-001
+  nomorTiket          String            @unique
+  namaPelanggan       String
+  noHp                String
   judul               String
   deskripsi           String            @db.Text
   kategori            String
-  buktiFoto           String?
   status              StatusKomplain    @default(BARU)
   prioritas           PrioritasKomplain @default(SEDANG)
 
@@ -93,27 +89,23 @@ model Komplain {
 
   // Penyelesaian
   catatanPenyelesaian String?           @db.Text
-  buktiSelesai        String?
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
 
   cabangId String
   cabang   Cabang @relation(fields: [cabangId], references: [id])
 
-  pelangganId String
-  pelanggan   User   @relation("PelangganKomplain", fields: [pelangganId], references: [id])
-
-  petugasId String?
-  petugas   User?   @relation("StafKomplain", fields: [petugasId], references: [id])
-
-  survei SurveiKepuasan?
+  penanganId String?
+  penangan   User?   @relation("AdminPenanganKomplain", fields: [penanganId], references: [id])
 
   @@map("komplain")
 }
 
-// 4. Survei Kepuasan Pelanggan (Skala Likert 1-5)
+// 4. Survei Kepuasan Pelanggan (Input via QR Code Tanpa Login)
 model SurveiKepuasan {
   id              String   @id @default(cuid())
+  namaPelanggan   String
+  noHp            String
   skorPelayanan   Int
   skorKecepatan   Int
   skorSolusi      Int
@@ -123,12 +115,6 @@ model SurveiKepuasan {
 
   cabangId String
   cabang   Cabang @relation(fields: [cabangId], references: [id])
-
-  pelangganId String
-  pelanggan   User   @relation(fields: [pelangganId], references: [id])
-
-  komplainId String?   @unique
-  komplain   Komplain? @relation(fields: [komplainId], references: [id], onDelete: SetNull)
 
   @@map("survei_kepuasan")
 }

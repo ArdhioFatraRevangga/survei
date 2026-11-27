@@ -7,14 +7,13 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await getSession();
-  if (!session || session.role === 'PELANGGAN') {
-    return NextResponse.json({ message: 'Akses ditolak' }, { status: 403 });
+  if (!session) {
+    return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   }
 
   const { id } = await params;
   const body = await req.json();
 
-  // Simulasi eskalasi manual (untuk pengujian fitur rule-based escalation)
   if (body.action === 'SIMULATE_ESCALATION') {
     const updated = await prisma.komplain.update({
       where: { id },
@@ -22,7 +21,7 @@ export async function PATCH(
         status: 'ESKALASI',
         prioritas: 'KRITIS',
         isEscalated: true,
-        catatanEskalasi: `[ESKALASI OTOMATIS] Melewati batas SLA respon pada ${new Date().toLocaleString('id-ID')}.`,
+        catatanEskalasi: `[ESKALASI OTOMATIS] Tiket melewati batas SLA respon pada ${new Date().toLocaleString('id-ID')}.`,
       },
     });
     return NextResponse.json(updated);
@@ -32,7 +31,7 @@ export async function PATCH(
     where: { id },
     data: {
       status: body.status,
-      petugasId: session.userId,
+      penanganId: session.userId,
       catatanPenyelesaian: body.catatanPenyelesaian ?? undefined,
     },
   });

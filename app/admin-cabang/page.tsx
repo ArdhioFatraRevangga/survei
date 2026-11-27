@@ -17,13 +17,13 @@ export default async function AdminCabangPage() {
     prisma.komplain.findMany({
       where: { cabangId: session.cabangId },
       include: {
-        pelanggan: { select: { nama: true } },
-        petugas: { select: { nama: true } },
+        penangan: { select: { nama: true } },
       },
       orderBy: { createdAt: 'desc' },
     }),
     prisma.surveiKepuasan.findMany({
       where: { cabangId: session.cabangId },
+      orderBy: { createdAt: 'desc' },
     }),
   ]);
 
@@ -34,17 +34,24 @@ export default async function AdminCabangPage() {
         ).toFixed(2)
       : '0.00';
 
-  const serialized = komplainList.map((k) => ({
+  const serializedKomplain = komplainList.map((k) => ({
     ...k,
     createdAt: k.createdAt.toISOString(),
+    batasWaktuRespon: k.batasWaktuRespon.toISOString(),
+  }));
+
+  const serializedSurvei = surveiList.map((s) => ({
+    ...s,
+    createdAt: s.createdAt.toISOString(),
   }));
 
   return (
     <AdminCabangDashboard
       userNama={session.nama}
       namaCabang={cabang?.namaCabang || 'Cabang'}
-      komplainList={serialized}
-      totalSurvei={surveiList.length}
+      kodeCabang={cabang?.kodeCabang || ''}
+      komplainList={serializedKomplain}
+      surveiList={serializedSurvei}
       avgSkor={avgSkor}
     />
   );

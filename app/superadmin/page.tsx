@@ -13,18 +13,20 @@ export default async function SuperAdminPage() {
   await runAutoEscalation();
 
   const [cabangList, allKomplain, allSurvei] = await Promise.all([
-    prisma.cabang.findMany({ orderBy: { namaCabang: 'asc' } }),
+    prisma.cabang.findMany({ orderBy: { kodeCabang: 'asc' } }),
     prisma.komplain.findMany({
       include: {
         cabang: true,
-        pelanggan: { select: { nama: true } },
+        penangan: { select: { nama: true } },
       },
       orderBy: { createdAt: 'desc' },
     }),
-    prisma.surveiKepuasan.findMany(),
+    prisma.surveiKepuasan.findMany({
+      include: { cabang: true },
+      orderBy: { createdAt: 'desc' },
+    }),
   ]);
 
-  // Agregasi analitik per cabang
   const cabangAnalytics = cabangList.map((cab) => {
     const tickets = allKomplain.filter((k) => k.cabangId === cab.id);
     const surveys = allSurvei.filter((s) => s.cabangId === cab.id);
@@ -37,10 +39,12 @@ export default async function SuperAdminPage() {
       id: cab.id,
       kodeCabang: cab.kodeCabang,
       namaCabang: cab.namaCabang,
+      alamat: cab.alamat || '',
       totalTiket: tickets.length,
       eskalasi: tickets.filter((k) => k.status === 'ESKALASI').length,
       selesai: tickets.filter((k) => k.status === 'SELESAI').length,
       negatif: tickets.filter((k) => k.sentimen === 'NEGATIF').length,
+      netral: tickets.filter((k) => k.sentimen === 'NETRAL').length,
       positif: tickets.filter((k) => k.sentimen === 'POSITIF').length,
       avgCsat,
       totalSurvei: surveys.length,
@@ -50,6 +54,12 @@ export default async function SuperAdminPage() {
   const serializedKomplain = allKomplain.map((k) => ({
     ...k,
     createdAt: k.createdAt.toISOString(),
+    batasWaktuRespon: k.batasWaktuRespon.toISOString(),
+  }));
+
+  const serializedSurvei = allSurvei.map((s) => ({
+    ...s,
+    createdAt: s.createdAt.toISOString(),
   }));
 
   return (
@@ -57,6 +67,7 @@ export default async function SuperAdminPage() {
       userNama={session.nama}
       cabangAnalytics={cabangAnalytics}
       komplainList={serializedKomplain}
+      surveiList={serializedSurvei}
     />
   );
 }

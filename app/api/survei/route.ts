@@ -1,17 +1,12 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSession } from '@/lib/auth';
 
 export async function POST(req: Request) {
-  const session = await getSession();
-  if (!session || session.role !== 'PELANGGAN') {
-    return NextResponse.json({ message: 'Unauthorized' }, { status: 403 });
-  }
-
   try {
     const {
       cabangId,
-      komplainId,
+      namaPelanggan,
+      noHp,
       skorPelayanan,
       skorKecepatan,
       skorSolusi,
@@ -19,22 +14,26 @@ export async function POST(req: Request) {
       ulasan,
     } = await req.json();
 
+    if (!cabangId || !namaPelanggan || !noHp) {
+      return NextResponse.json({ message: 'Nama dan Nomor HP wajib diisi.' }, { status: 400 });
+    }
+
     const survei = await prisma.surveiKepuasan.create({
       data: {
         cabangId,
-        pelangganId: session.userId,
-        komplainId: komplainId || null,
+        namaPelanggan,
+        noHp,
         skorPelayanan: Number(skorPelayanan),
         skorKecepatan: Number(skorKecepatan),
         skorSolusi: Number(skorSolusi),
         skorKeseluruhan: Number(skorKeseluruhan),
-        ulasan,
+        ulasan: ulasan || null,
       },
     });
 
     return NextResponse.json(survei, { status: 201 });
   } catch (error) {
     console.error('Create survei error:', error);
-    return NextResponse.json({ message: 'Gagal menyimpan survei' }, { status: 500 });
+    return NextResponse.json({ message: 'Gagal menyimpan survei.' }, { status: 500 });
   }
 }
