@@ -12,12 +12,15 @@ function createPrismaClient() {
 
   const adapter = new PrismaMariaDb({
     host: url.hostname,
-    port: Number(url.port) || 3306,
+    port: Number(url.port) || 4000,
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
-    database: url.pathname.replace(/^\//, ''),
-    connectionLimit: 5,
-    ...(isLocal ? {} : { ssl: { rejectUnauthorized: true } }),
+    database: url.pathname.replace(/^\//, '') || 'test',
+    connectionLimit: isLocal ? 5 : 2,
+    idleTimeout: 5,
+    connectTimeout: 5000,
+    acquireTimeout: 10000,
+    ...(isLocal ? {} : { ssl: { rejectUnauthorized: false } }),
   });
 
   return new PrismaClient({
