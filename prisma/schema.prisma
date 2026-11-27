@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// 1. Entitas Multi-Cabang
+model Cabang {
+  id         String   @id @default(cuid())
+  kodeCabang String   @unique // Contoh: LKB-01, AYN-01, LKP-01
+  namaCabang String
+  alamat     String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  users    User[]
+  komplain Komplain[]
+  survei   SurveiKepuasan[]
+
+  @@map("cabang")
+}
+
+// 2. RBAC: 4 Role Utama
+enum RoleName {
+  SUPER_ADMIN
+  ADMIN_CABANG
+  STAF_CS
+  PELANGGAN
+}
+
+model User {
+  id        String   @id @default(cuid())
+  nama      String
+  email     String   @unique
+  password  String
+  noTelepon String?
+  role      RoleName @default(PELANGGAN)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cabangId String?
+  cabang   Cabang? @relation(fields: [cabangId], references: [id])
+
+  komplainDibuat    Komplain[]       @relation("PelangganKomplain")
+  komplainDitangani Komplain[]       @relation("StafKomplain")
+  surveiDiisi       SurveiKepuasan[]
+
+  @@map("users")
+}
+
+// 3. Sistem Tiket Komplain, Eskalasi Otomatis & Analisis Sentimen
+enum StatusKomplain {
+  BARU
+  DIPROSES
+  ESKALASI
+  SELESAI
+  DITOLAK
+}
+
+enum PrioritasKomplain {
+  RENDAH
+  SEDANG
+  TINGGI
+  KRITIS
+}
+
+enum SentimenLabel {
+  POSITIF
+  NETRAL
+  NEGATIF
+}
+
+model Komplain {
+  id                  String            @id @default(cuid())
+  nomorTiket          String            @unique // Contoh: TKT-20261116-001
+  judul               String
+  deskripsi           String            @db.Text
+  kategori            String
+  buktiFoto           String?
+  status              StatusKomplain    @default(BARU)
+  prioritas           PrioritasKomplain @default(SEDANG)
+
+  // Rule-Based Auto Escalation
+  batasWaktuRespon    DateTime
+  isEscalated         Boolean           @default(false)
+  catatanEskalasi     String?           @db.Text
+
+  // Hasil Analisis Sentimen (Naive Bayes)
+  sentimen            SentimenLabel?
+  skorSentimen        Float?
+
+  // Penyelesaian
+  catatanPenyelesaian String?           @db.Text
+  buktiSelesai        String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  cabangId String
+  cabang   Cabang @relation(fields: [cabangId], references: [id])
+
+  pelangganId String
+  pelanggan   User   @relation("PelangganKomplain", fields: [pelangganId], references: [id])
+
+  petugasId String?
+  petugas   User?   @relation("StafKomplain", fields: [petugasId], references: [id])
+
+  survei SurveiKepuasan?
+
+  @@map("komplain")
+}
+
+// 4. Survei Kepuasan Pelanggan (Skala Likert 1-5)
+model SurveiKepuasan {
+  id              String   @id @default(cuid())
+  skorPelayanan   Int
+  skorKecepatan   Int
+  skorSolusi      Int
+  skorKeseluruhan Int
+  ulasan          String?  @db.Text
+  createdAt       DateTime @default(now())
+
+  cabangId String
+  cabang   Cabang @relation(fields: [cabangId], references: [id])
+
+  pelangganId String
+  pelanggan   User   @relation(fields: [pelangganId], references: [id])
+
+  komplainId String?   @unique
+  komplain   Komplain? @relation(fields: [komplainId], references: [id], onDelete: SetNull)
+
+  @@map("survei_kepuasan")
+}
