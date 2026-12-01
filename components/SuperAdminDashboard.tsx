@@ -145,7 +145,7 @@ export default function SuperAdminDashboard({
                         <span className="font-bold text-base text-red-600">{cab.eskalasi}</span>
                       </div>
                       <div>
-                        <span className="text-emerald-600 block">CSAT</span>
+                        <span className="text-emerald-600 block">Kepuasan</span>
                         <span className="font-bold text-base text-emerald-600">{cab.avgCsat}</span>
                       </div>
                     </div>
